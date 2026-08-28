@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07111d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Suivi Finance">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>Suivi financier</title>
+<style>
+:root{
+ --bg:#07111d;--card:#0e1b2a;--card2:#0a1724;--line:#22364a;--txt:#f5f7fb;
+ --muted:#93a4b7;--cyan:#19d7d3;--green:#35d07f;--red:#ff7d8a;--orange:#ffb84d;
+}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;background:linear-gradient(180deg,#07111d,#091725);color:var(--txt);font-family:system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+.app{max-width:620px;margin:auto;padding:calc(18px + env(safe-area-inset-top)) 15px calc(90px + env(safe-area-inset-bottom))}
+h1{margin:0;font-size:24px}.sub{color:var(--muted);font-size:13px;margin:5px 0 16px}
+.toolbar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:15px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px;margin-bottom:14px}
+.head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.name{font-size:20px;font-weight:850}.seller{font-size:13px;color:#c7d3df;margin-top:3px}.cycle{font-size:12px;color:var(--muted);margin-top:5px}
+.badge{font-size:12px;padding:7px 9px;border-radius:999px;background:#10293a;color:var(--cyan);white-space:nowrap}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px}
+.box{background:var(--card2);border:1px solid var(--line);border-radius:15px;padding:12px}
+.box span{display:block;color:var(--muted);font-size:11px;margin-bottom:5px}.box strong{font-size:18px}
+.green{color:var(--green)}.red{color:var(--red)}.orange{color:var(--orange)}
+button,.filebtn{border:0;border-radius:13px;padding:11px 12px;font-weight:800;cursor:pointer;font-size:14px;text-align:center}
+.primary{background:var(--cyan);color:#00272a}.secondary{background:#122235;color:var(--txt);border:1px solid var(--line)}
+.danger{background:rgba(255,125,138,.12);color:#ff9aa5;border:1px solid rgba(255,125,138,.26)}
+.paid{background:rgba(53,208,127,.13);color:var(--green);border:1px solid rgba(53,208,127,.3)}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.wide{grid-column:1/-1}
+.label{font-size:12px;color:var(--muted);margin:16px 2px 7px}
+.progress{height:10px;background:#07121d;border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+.bar{height:100%;background:var(--cyan);width:0}
+.tx{display:grid;grid-template-columns:1fr auto auto;gap:9px;align-items:center;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.tx:last-child{border-bottom:0}.tx small{display:block;color:var(--muted);margin-top:3px}.tx .del{padding:7px 9px;border-radius:10px}
+.empty{text-align:center;color:var(--muted);padding:30px 12px}.empty strong{display:block;color:var(--txt);font-size:18px;margin-bottom:6px}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.68);align-items:flex-end;justify-content:center;z-index:30}
+.modal.show{display:flex}.sheet{width:100%;max-width:620px;max-height:88vh;overflow:auto;background:#0b1825;border:1px solid var(--line);border-radius:24px 24px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+.sheet h3{margin:0 0 15px}
+label{display:block;color:var(--muted);font-size:12px;margin:10px 0}
+input{width:100%;margin-top:6px;background:#081521;border:1px solid var(--line);border-radius:12px;padding:12px;color:var(--txt);font-size:16px}
+.modalbuttons{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:15px}
+.footer{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(620px,100%);padding:10px 15px calc(10px + env(safe-area-inset-bottom));background:rgba(7,17,29,.96);border-top:1px solid var(--line);z-index:5}
+.footer button{width:100%}
+.install{display:none;margin-bottom:14px;background:#0b2231;border:1px solid #1e455c;border-radius:16px;padding:12px}
+.install.show{display:block}.install p{margin:0 0 10px;font-size:13px;color:#c9d7e6}
+@media(max-width:420px){.grid,.actions,.toolbar{grid-template-columns:1fr}.wide{grid-column:auto}.tx{grid-template-columns:1fr auto}.tx .del{grid-column:2;grid-row:1 / span 2}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div id="installBox" class="install">
+    <p>Installer l’application sur cet appareil.</p>
+    <button class="primary" id="installBtn">Installer</button>
+  </div>
+
+  <h1>Suivi financier</h1>
+  <div class="sub">Multi-Starlink • aucune donnée ajoutée automatiquement</div>
+
+  <div class="toolbar">
+    <button class="secondary" onclick="exportPDF()">📄 Export PDF</button>
+    <button class="secondary" onclick="exportBackup()">💾 Sauvegarde JSON</button>
+  </div>
+
+  <div id="list"></div>
+  <div id="empty" class="empty">
+    <strong>Aucun Starlink</strong>
+    Commence par ajouter ton premier Starlink.
+  </div>
+</div>
+
+<div class="footer"><button class="primary" onclick="openStarlink()">+ Ajouter un Starlink</button></div>
+
+<div class="modal" id="starlinkModal"><div class="sheet">
+  <h3 id="starlinkTitle">Ajouter un Starlink</h3>
+  <label>Nom du Starlink<input id="slName" placeholder="Ex : Derson"></label>
+  <label>Nom du vendeur<input id="slSeller" placeholder="Ex : Garischer"></label>
+  <label>Début du cycle<input id="slStart" type="date"></label>
+  <label>Fin du cycle<input id="slEnd" type="date"></label>
+  <label>Objectif (Gdes)<input id="slObjective" type="number" min="0" placeholder="30000"></label>
+  <label>Coût Starlink (Gdes)<input id="slCost" type="number" min="0" placeholder="14500"></label>
+  <label>Pourcentage vendeur (%)<input id="slPct" type="number" min="0" max="100" step="0.1" placeholder="30"></label>
+  <div class="modalbuttons">
+    <button class="secondary" onclick="closeM('starlinkModal')">Annuler</button>
+    <button class="primary" onclick="saveStarlink()">Enregistrer</button>
+  </div>
+</div></div>
+
+<div class="modal" id="moneyModal"><div class="sheet">
+  <h3 id="moneyTitle"></h3>
+  <label>Montant (Gdes)<input id="moneyAmount" type="number" min="1"></label>
+  <label>Note (facultatif)<input id="moneyNote"></label>
+  <div class="modalbuttons">
+    <button class="secondary" onclick="closeM('moneyModal')">Annuler</button>
+    <button class="primary" onclick="saveMoney()">Enregistrer</button>
+  </div>
+</div></div>
+
+<script>
+const KEY="finance_multi_pwa_v1";
+let state=JSON.parse(localStorage.getItem(KEY)||"null")||{starlinks:[]};
+let editingId=null;
+let moneyCtx=null;
+
+const save=()=>localStorage.setItem(KEY,JSON.stringify(state));
+const g=n=>Number(n||0).toLocaleString("fr-FR")+" Gdes";
+const fd=x=>x?new Intl.DateTimeFormat("fr-FR").format(new Date(x+"T12:00:00")):"—";
+const fdt=x=>new Intl.DateTimeFormat("fr-FR",{dateStyle:"short",timeStyle:"short"}).format(new Date(x));
+const esc=v=>String(v||"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]));
+
+function totals(sl){
+  const tx=sl.tx||[];
+  return {
+    recovered:tx.filter(x=>x.type==="recovered").reduce((a,b)=>a+Number(b.amount||0),0),
+    paid:tx.filter(x=>x.type==="paid").reduce((a,b)=>a+Number(b.amount||0),0)
+  };
+}
+function calc(sl){
+  const t=totals(sl);
+  const objective=Number(sl.objective||0);
+  const cost=Number(sl.cost||0);
+  const pct=Number(sl.pct||0);
+  // Avant d'atteindre l'objectif, on affiche une estimation basée sur l'objectif.
+  // Dès que l'objectif est atteint ou dépassé, on recalcule sur l'argent réellement récupéré.
+  const calculationAmount = t.recovered >= objective && objective > 0 ? t.recovered : objective;
+  const base=Math.max(0,calculationAmount-cost);
+  const share=base*(pct/100);
+  const remainToPay=Math.max(0,share-t.paid);
+  return {...t,objective,cost,pct,base,share,remainToPay,diff:t.recovered-objective};
+}
+
+function render(){
+  const list=document.getElementById("list");
+  document.getElementById("empty").style.display=state.starlinks.length?"none":"block";
+
+  list.innerHTML=state.starlinks.map(sl=>{
+    const c=calc(sl);
+    const progress=c.objective>0?Math.min(100,(c.recovered/c.objective)*100):0;
+    const history=[...(sl.tx||[])].sort((a,b)=>new Date(b.date)-new Date(a.date));
+    return `<div class="card">
+      <div class="head">
+        <div>
+          <div class="name">${esc(sl.name)}</div>
+          <div class="seller">Vendeur : ${esc(sl.seller||"—")}</div>
+          <div class="cycle">Cycle : ${fd(sl.start)} → ${fd(sl.end)}</div>
+        </div>
+        <div class="badge">${c.pct}%</div>
+      </div>
+
+      <div class="actions">
+        <button class="secondary" onclick="openStarlink(${sl.id})">⚙️ Modifier</button>
+        <button class="danger" onclick="deleteStarlink(${sl.id})">Supprimer</button>
+      </div>
+
+      <div class="label">Progression de l'objectif</div>
+      <div class="progress"><div class="bar" style="width:${progress}%"></div></div>
+
+      <div class="grid">
+        <div class="box"><span>Objectif</span><strong>${g(c.objective)}</strong></div>
+        <div class="box"><span>Argent récupéré</span><strong class="green">${g(c.recovered)}</strong></div>
+        <div class="box"><span>${c.diff>=0?"Objectif dépassé":"Reste objectif"}</span><strong>${g(Math.abs(c.diff))}</strong></div>
+        <div class="box"><span>Coût Starlink</span><strong>${g(c.cost)}</strong></div>
+      </div>
+
+      <div class="label">Starlink</div>
+      <button class="${sl.starlinkPaid?"paid":"secondary"}" style="width:100%" onclick="togglePaid(${sl.id})">
+        ${sl.starlinkPaid?"✅ Starlink payé":"Marquer Starlink comme payé"}
+      </button>
+      <div class="cycle">${sl.starlinkPaidAt?"Payé le "+fdt(sl.starlinkPaidAt):""}</div>
+
+      <div class="label">Part du vendeur</div>
+      <div class="grid">
+        <div class="box"><span>Pourcentage</span><strong>${c.pct}%</strong></div>
+        <div class="box"><span>Part vendeur estimée (${c.pct} %)</span><strong>${g(Math.round(c.share))}</strong></div>
+        <div class="box"><span>Déjà versé</span><strong>${g(c.paid)}</strong></div>
+        <div class="box"><span>Reste à verser estimé</span><strong class="orange">${g(Math.round(c.remainToPay))}</strong></div>
+      </div>
+
+      <div class="actions">
+        <button class="primary" onclick="openMoney(${sl.id},'recovered')">+ Argent récupéré</button>
+        <button class="secondary" onclick="openMoney(${sl.id},'paid')">+ Versement vendeur</button>
+      </div>
+
+      <div class="label">Historique</div>
+      ${history.length?history.map(tx=>`
+        <div class="tx">
+          <div>
+            <strong>${tx.type==="recovered"?"Argent récupéré":"Versement vendeur"}</strong>
+            <small>${fdt(tx.date)}${tx.note?" • "+esc(tx.note):""}</small>
+          </div>
+          <strong class="${tx.type==="recovered"?"green":"red"}">${tx.type==="recovered"?"+":"-"}${g(tx.amount)}</strong>
+          <button class="danger del" onclick="deleteTx(${sl.id},${tx.id})">✕</button>
+        </div>`).join(""):`<div class="cycle">Aucun mouvement</div>`}
+    </div>`;
+  }).join("");
+}
+
+function show(id){document.getElementById(id).classList.add("show")}
+function closeM(id){document.getElementById(id).classList.remove("show")}
+
+function openStarlink(id=null){
+  editingId=id;
+  const sl=id?state.starlinks.find(x=>x.id===id):null;
+  document.getElementById("starlinkTitle").textContent=sl?"Modifier le Starlink":"Ajouter un Starlink";
+  slName.value=sl?.name||"";
+  slSeller.value=sl?.seller||"";
+  slStart.value=sl?.start||"";
+  slEnd.value=sl?.end||"";
+  slObjective.value=sl?.objective??"";
+  slCost.value=sl?.cost??"";
+  slPct.value=sl?.pct??"";
+  show("starlinkModal");
+}
+
+function saveStarlink(){
+  const name=slName.value.trim(),seller=slSeller.value.trim(),start=slStart.value,end=slEnd.value;
+  const objective=Number(slObjective.value||0),cost=Number(slCost.value||0),pct=Number(slPct.value||0);
+  if(!name)return alert("Entre le nom du Starlink.");
+  if(start&&end&&new Date(end)<new Date(start))return alert("Vérifie les dates du cycle.");
+  if(objective<0||cost<0||pct<0||pct>100)return alert("Vérifie les montants et le pourcentage.");
+
+  if(editingId){
+    const sl=state.starlinks.find(x=>x.id===editingId);
+    Object.assign(sl,{name,seller,start,end,objective,cost,pct});
+  }else{
+    state.starlinks.push({
+      id:Date.now(),name,seller,start,end,objective,cost,pct,
+      starlinkPaid:false,starlinkPaidAt:null,tx:[]
+    });
+  }
+  save();closeM("starlinkModal");render();
+}
+
+function deleteStarlink(id){
+  const sl=state.starlinks.find(x=>x.id===id);
+  if(!sl)return;
+  if(!confirm(`Supprimer ${sl.name} et tout son historique ?`))return;
+  state.starlinks=state.starlinks.filter(x=>x.id!==id);
+  save();render();
+}
+
+function openMoney(id,type){
+  moneyCtx={id,type};
+  moneyTitle.textContent=type==="recovered"?"Ajouter argent récupéré":"Ajouter versement vendeur";
+  moneyAmount.value="";
+  moneyNote.value="";
+  show("moneyModal");
+}
+function saveMoney(){
+  const amount=Number(moneyAmount.value);
+  if(!moneyCtx||amount<=0)return alert("Entre un montant valide.");
+  const sl=state.starlinks.find(x=>x.id===moneyCtx.id);
+  if(!sl)return;
+  sl.tx=sl.tx||[];
+  sl.tx.push({id:Date.now(),type:moneyCtx.type,amount,note:moneyNote.value.trim(),date:new Date().toISOString()});
+  save();closeM("moneyModal");render();
+}
+function deleteTx(slId,txId){
+  const sl=state.starlinks.find(x=>x.id===slId);
+  if(!sl)return;
+  const tx=(sl.tx||[]).find(x=>x.id===txId);
+  if(!tx)return;
+  const label=tx.type==="recovered"?"argent récupéré":"versement vendeur";
+  if(!confirm(`Supprimer ce ${label} de ${g(tx.amount)} ?`))return;
+  sl.tx=sl.tx.filter(x=>x.id!==txId);
+  save();render();
+}
+
+function togglePaid(id){
+  const sl=state.starlinks.find(x=>x.id===id);
+  if(!sl)return;
+  if(!sl.starlinkPaid){
+    if(!confirm(`Confirmer que le Starlink ${sl.name} est payé ?`))return;
+    sl.starlinkPaid=true;sl.starlinkPaidAt=new Date().toISOString();
+  }else{
+    if(!confirm(`Annuler le statut payé de ${sl.name} ?`))return;
+    sl.starlinkPaid=false;sl.starlinkPaidAt=null;
+  }
+  save();render();
+}
+
+function exportBackup(){
+  const data={app:"Suivi financier Multi-Starlink PWA",version:1,exportedAt:new Date().toISOString(),state};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;a.download="sauvegarde-suivi-financier-"+new Date().toISOString().slice(0,10)+".json";
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+function exportPDF(){
+  if(!state.starlinks.length)return alert("Aucun Starlink à exporter.");
+  const sections=state.starlinks.map(sl=>{
+    const c=calc(sl);
+    const rows=[...(sl.tx||[])].sort((a,b)=>new Date(b.date)-new Date(a.date)).map(tx=>`
+      <tr><td>${tx.type==="recovered"?"Argent récupéré":"Versement vendeur"}</td>
+      <td>${fdt(tx.date)}</td><td style="text-align:right">${tx.type==="recovered"?"+":"-"}${g(tx.amount)}</td></tr>`).join("");
+    return `<section>
+      <h2>${esc(sl.name)}</h2>
+      <div class="muted">Vendeur : ${esc(sl.seller||"—")} • Cycle ${fd(sl.start)} → ${fd(sl.end)}</div>
+      <div class="grid">
+        <div><span>Objectif</span><b>${g(c.objective)}</b></div>
+        <div><span>Récupéré</span><b>${g(c.recovered)}</b></div>
+        <div><span>${c.diff>=0?"Objectif dépassé":"Reste objectif"}</span><b>${g(Math.abs(c.diff))}</b></div>
+        <div><span>Coût Starlink</span><b>${g(c.cost)}</b></div>
+        <div><span>Pourcentage</span><b>${c.pct}%</b></div>
+        <div><span>Part vendeur estimée (${c.pct} %)</span><b>${g(Math.round(c.share))}</b></div>
+        <div><span>Déjà versé</span><b>${g(c.paid)}</b></div>
+        <div><span>Reste à verser estimé</span><b>${g(Math.round(c.remainToPay))}</b></div>
+      </div>
+      <p><b>Starlink :</b> ${sl.starlinkPaid?"Payé":"Non payé"}${sl.starlinkPaidAt?" — "+fdt(sl.starlinkPaidAt):""}</p>
+      <table><thead><tr><th>Type</th><th>Date</th><th>Montant</th></tr></thead><tbody>${rows||'<tr><td colspan="3">Aucun mouvement</td></tr>'}</tbody></table>
+    </section>`;
+  }).join("");
+
+  const report=`<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Suivi financier</title>
+  <style>
+  body{font-family:Arial,sans-serif;color:#111;margin:28px}h1{margin-bottom:4px}.muted{color:#666;font-size:12px}
+  section{page-break-inside:avoid;margin:24px 0 32px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+  .grid div{border:1px solid #ddd;border-radius:8px;padding:9px}.grid span{display:block;color:#666;font-size:11px}.grid b{font-size:15px}
+  table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border-bottom:1px solid #ddd;padding:7px;font-size:12px;text-align:left}th:last-child,td:last-child{text-align:right}
+  @media print{body{margin:10mm}}</style></head><body><h1>Suivi financier</h1><div class="muted">Export du ${new Date().toLocaleString("fr-FR")}</div>${sections}
+  <script>window.onload=()=>setTimeout(()=>window.print(),250)<\/script></body></html>`;
+  const w=window.open("","_blank");
+  if(!w)return alert("Autorise les fenêtres surgissantes pour exporter le PDF.");
+  w.document.open();w.document.write(report);w.document.close();
+}
+
+let deferredPrompt=null;
+window.addEventListener("beforeinstallprompt",e=>{
+  e.preventDefault();deferredPrompt=e;installBox.classList.add("show");
+});
+installBtn.addEventListener("click",async()=>{
+  if(!deferredPrompt)return;
+  deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;installBox.classList.remove("show");
+});
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js"));
+
+render();
+</script>
+</body>
+</html>
